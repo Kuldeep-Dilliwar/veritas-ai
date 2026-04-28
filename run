@@ -1,0 +1,31 @@
+#!/bin/bash
+
+cleanup() {
+    echo -e "\nStopping all services..."
+    # Remove the trap so we don't enter an infinite loop when killing the process group
+    trap - SIGINT SIGTERM EXIT
+    kill 0
+}
+
+# Trap SIGINT (Ctrl+C) and SIGTERM to kill all background processes started by this script
+trap cleanup SIGINT SIGTERM EXIT
+
+echo "Starting Veritas AI Services..."
+
+# Start the Python Backend in the background
+# We use awk to prefix the output with [backend] in blue and flush the output buffer so it appears instantly
+(
+  source backend/venv/bin/activate
+  python backend/server.py 2>&1 | awk '{print "\033[34m[backend]\033[0m  ", $0; fflush()}'
+) &
+
+# Start the React Frontend in the background
+# We use awk to prefix the output with [frontend] in green and flush the output buffer
+(
+  npx pnpm run dev 2>&1 | awk '{print "\033[32m[frontend]\033[0m ", $0; fflush()}'
+) &
+
+echo "Services are running. Press Ctrl+C to stop."
+
+# Wait for background processes to keep the script running
+wait
